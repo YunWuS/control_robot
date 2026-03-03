@@ -134,7 +134,7 @@ def main():
     ap.add_argument("--dataset_dir", type=str, default="dataset", help="Root dataset dir")
     ap.add_argument("--images_subdir", type=str, default="images")
     ap.add_argument("--commands_subdir", type=str, default="commands")
-    ap.add_argument("--model_path", type=str, default="face_landmarker.task", help="MediaPipe face_landmarker.task")
+    ap.add_argument("--model_path", type=str, default="models/face_landmarker.task", help="MediaPipe face_landmarker.task")
     ap.add_argument("--out_train", type=str, default="train.pt")
     ap.add_argument("--out_test", type=str, default="test.pt")
     ap.add_argument("--test_ratio", type=float, default=0.1111, help="1000/9000≈0.1111")

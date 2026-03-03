@@ -1,51 +1,10 @@
-import serial
 import random
 import time
 import numpy as np
 import cv2
 from pathlib import Path
-from servo_constraints_fixed import SERVO_CONFIG, NUM_SERVOS, apply_constraint_group
-
-# ====================== 底层控制器（严格遵循《通讯协议手册》） ======================
-class JHRServoController:
-    def __init__(self, port: str, baudrate: int = 115200):
-        self.ser = serial.Serial(port, baudrate=baudrate, timeout=0.1)
-        print(f"串口已打开: {port} @ {baudrate} bps")
-
-    def _checksum(self, packet: list) -> int:
-        """协议手册校验和计算方法"""
-        return (~sum(packet) & 0xFF)
-
-    def set_servos(self, positions: list):
-        """使用 SYNC WRITE 一次性控制全部18个舵机（严格符合协议手册）"""
-        N = NUM_SERVOS
-        L = 6                                      # 每个舵机数据长度（位置2 + 时间2 + 速度2）
-
-        # 严格按照手册公式计算 Length
-        length = (L + 1) * N + 4                   # = 130 (0x82)
-
-        packet = [0xFF, 0xFF, 0xFE, length, 0x83, 0x2A, L]
-
-        for i in range(N):
-            pos = int(positions[i])
-            cfg = SERVO_CONFIG[i]
-            pos = max(cfg['min'], min(cfg['max'], pos))
-
-            packet.extend([
-                i + 1,                             # 舵机ID (1~18)
-                pos & 0xFF,                        # 位置低字节
-                (pos >> 8) & 0xFF,                 # 位置高字节
-                0x00, 0x00,                        # 时间 = 0（立即执行）
-                0xF4, 0x01                         # 速度 = 500（可改为0xE8 0x03=1000）
-            ])
-
-        # 添加校验和（从 ID 开始计算）
-        packet.append(self._checksum(packet[2:]))
-        self.ser.write(bytes(packet))
-
-    def close(self):
-        self.ser.close()
-        print("串口已关闭")
+from servo_constraints import SERVO_CONFIG, NUM_SERVOS, apply_constraint_group
+from jhr_servo_driver import JHRServoController
 
 
 # ====================== 主程序 ======================
@@ -74,7 +33,7 @@ if __name__ == "__main__":
             group_id = random.randint(0, 6)
             apply_constraint_group(current_positions, group_id)   # 应用约束
 
-            controller.set_servos(current_positions.tolist())
+            controller.set_servos(current_positions.tolist(), SERVO_CONFIG)
             time.sleep(0.6)                                       # 等待机械稳定（可微调）
 
             ret, frame = cap.read()

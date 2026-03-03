@@ -4,7 +4,7 @@ import torch.nn.functional as F
 from dataclasses import dataclass
 from typing import List
 
-from servo_constraints_fixed import SERVO_CONFIG, NUM_SERVOS
+from servo_constraints import SERVO_CONFIG, NUM_SERVOS
 
 
 def servo_normalize(y_raw: torch.Tensor) -> torch.Tensor:
